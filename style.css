@@ -1469,3 +1469,22 @@ body.menu-open .to-top{display:none}
 .ability-extra .ai-tool__logo{flex:none;width:1.15em;height:1.15em}
 /* ロゴの色は、ブランド色ではなく文字と同じ深緑にそろえる（SVG は fill="currentColor"） */
 .ability-extra .ai-tool__logo{color:var(--deep)}
+
+/* ===== LAB（試作・実験）：作品カードと同じ見た目。乗せると線画が写真に切り替わる ===== */
+.lab-section .works-grid{margin-top:0}
+/* 線画と写真を同じ場所に重ねる（横に並ぶと、隠れている写真の分だけ線画が左に寄る） */
+.lab-art__stack{display:grid;position:relative;z-index:1}
+.lab-art__stack img{grid-area:1/1}
+.lab-art .lab-art__hover{opacity:0;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.1,1);z-index:2}
+.lab-grid .work-card__action:hover .lab-art__hover,
+.lab-grid .work-card__action:focus-visible .lab-art__hover{opacity:1}
+@media (prefers-reduced-motion:reduce){.lab-art .lab-art__hover{transition:none}}
+.lab-label{margin-bottom:16px}
+/* AI と LAB の間をつめる（LAB は「できること」の続きとして読ませる） */
+.expertise-section{padding-bottom:clamp(19px,2vw,27px)} /* 前の1/3 */
+/* LAB の右に一言を並べる（文字の下端＝ベースラインでそろえる） */
+.lab-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;margin-bottom:32px}
+.lab-head .lab-label{margin:0}
+.lab-head__text{margin:0;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+/* スマホ：できることの4枚を外へ広げず、CUSTOMER VOICE と同じ左右の余白（コンテナの幅）にそろえる */
+@media(max-width:650px){.ability-grid{margin:0}}
