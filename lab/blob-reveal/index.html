@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<title>AIで再現チャレンジ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+  /* PC：左に線画を画面の高さいっぱい、右に解説。スマホ：線画 → 解説の縦1列 */
+  :root {
+    --paper: #f7f7f3;      /* 線画の紙に合わせた、少し緑寄りの白 */
+    --ink: #1c211c;        /* 線画の墨 */
+    --muted: #5d665c;
+    --rule: #d9ddd3;
+    --moss: #4c6a3c;       /* 写真の苔の色 */
+    --frame-shadow: rgba(28, 33, 28, .14);
+    --font-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #141813; --ink: #e6e9e1; --muted: #a2ab9f; --rule: #2c332b;
+      --moss: #9dbb85; --frame-shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #141813; --ink: #e6e9e1; --muted: #a2ab9f; --rule: #2c332b;
+    --moss: #9dbb85; --frame-shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  img { max-width: 100%; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* スマホ：縦1列 */
+  .page {
+    display: grid;
+    gap: 32px;
+    padding: 0 0 56px;
+  }
+
+  .text {
+    display: grid;
+    gap: 32px;
+    align-content: start;
+    padding-inline: 16px;
+    max-width: 560px;
+    min-width: 0;
+  }
+
+  /* PC：左に線画（画面の高さいっぱい）、右に解説 */
+  @media (min-width: 860px) {
+    .page {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0;
+      padding: 0;
+    }
+    .visual {
+      position: sticky;               /* 解説が長くても、線画は画面に残る */
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+    }
+    .visual .reveal {
+      height: 100%;
+      width: auto;
+      border-radius: 0;
+    }
+    .text {
+      padding: 64px clamp(32px, 5vw, 72px) 64px;
+      align-self: center;
+    }
+  }
+
+  .head { display: grid; gap: 6px; }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: .14em;
+    color: var(--moss);
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(32px, 8vw, 44px);
+    line-height: 1.3;
+    letter-spacing: .06em;
+    text-wrap: balance;
+  }
+
+  .lead { margin: 0; color: var(--muted); }
+
+  /* 2枚を同じ場所に重ねる額 */
+  .reveal {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    touch-action: none;
+    cursor: crosshair;
+    background: #fff;
+  }
+  .reveal img, .reveal canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .reveal img { object-fit: cover; }
+
+  .visual { margin: 0; }
+  .hint { margin: 0; font-size: 13px; color: var(--moss); }
+
+  section { display: grid; gap: 12px; border-top: 1px solid var(--rule); padding-top: 24px; }
+  section + section { border-top: 0; padding-top: 0; }  /* しくみの上は線なし */
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 18px;
+    letter-spacing: .08em;
+  }
+
+  section p { margin: 0; }
+
+  .ref {
+    display: grid;
+    gap: 2px;
+    padding: 16px 18px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .2s;
+  }
+  .ref:hover { border-color: var(--moss); }
+  .ref:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+  .ref__name { font-weight: 500; }
+  .ref__url { font-size: 13px; color: var(--moss); overflow-wrap: anywhere; }
+
+  .note { font-size: 13px; color: var(--muted); }
+
+  /* もっと見る：押すと手順1〜5が開く */
+  /* 文字リンク。文章の右下に置く */
+  .more__toggle {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--moss);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .more__toggle::-webkit-details-marker { display: none; }
+  .more__toggle:hover { text-decoration-thickness: 2px; }
+  .more__toggle:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+  .more__toggle::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);   /* 下向きの矢印 */
+    transition: transform .2s;
+  }
+  .more[open] .more__toggle::after { transform: translateY(2px) rotate(-135deg); } /* 上向き */
+  .more[open] .more__label { font-size: 0; }
+  .more[open] .more__label::before { content: "閉じる"; font-size: 13px; }
+  .more__body { display: grid; gap: 12px; padding-top: 16px; }
+
+  /* 元のサイトのしくみ：処理の順番どおりの番号付きリスト */
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 16px;
+  }
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--moss);
+  }
+  /* 順番のないリスト：番号の代わりに小さな点 */
+  .steps--plain li::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-top: 0.8em;
+    justify-self: center;
+    border-radius: 50%;
+    background: var(--moss);
+  }
+  .steps__title {
+    display: block;
+    font-weight: 500;
+    color: var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<main class="page">
+  <figure class="visual">
+    <div class="reveal" id="reveal" data-top="photo.jpg">
+      <img src="illust.jpg" alt="沢の岩の上にすわる犬の線画">
+      <canvas aria-hidden="true"></canvas>
+    </div>
+  </figure>
+
+  <div class="text">
+  <header class="head">
+    <h1>AIで再現チャレンジ</h1>
+    <p class="lead">マウスオーバーで切り替わる画像</p>
+  </header>
+
+  <section aria-labelledby="ref">
+    <h2 id="ref">参考にしたサイト</h2>
+    <a class="ref" href="https://landonorris.com/" target="_blank" rel="noopener">
+      <span class="ref__name">Lando Norris 公式サイト</span>
+      <span class="ref__url">https://landonorris.com/</span>
+    </a>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">元のサイトのしくみ</h2>
+    <p>トップページでは、顔写真の上をマウスでなぞると、跡が水のように広がって、その中だけヘルメット姿に切り替わります。土台はWebflowで、その上に制作会社OFF+BRANDが書いた専用のプログラムが載っています。3DはThree.js、アニメーションはGSAPで動いています。</p>
+    <details class="more">
+    <summary class="more__toggle"><span class="more__label">もっと見る</span></summary>
+    <div class="more__body">
+    <ul class="steps steps--plain">
+      <li>
+        <span class="steps__title">顔写真は「お面」になっている</span>
+        細かいマス目の板を、写真と同じ形の「高さの地図」で盛り上げ、顔写真を貼っています。平らな写真ではないので、マウスに合わせてゆっくり首を振り、光の当たり方も少し変わります。
+      </li>
+      <li>
+        <span class="steps__title">ヘルメットは本物の3Dモデル</span>
+        画面の裏で、ヘルメットだけを別に描いています。顔と同じ向きに回るので、切り替わってもずれません。
+      </li>
+      <li>
+        <span class="steps__title">マウスの跡は水の流れの計算</span>
+        画面の裏で、GPU（画像処理用の部品）が水の流れを計算しています。マウスの位置に力を加えると、流れが広がって、だんだん止まります。
+      </li>
+      <li>
+        <span class="steps__title">流れを、くっきりした塊に変える</span>
+        本来はぼんやりした流れを、「少しでも動いている所」と「止まっている所」の2つにはっきり分けています。輪郭がくっきりした塊に見えるのは、このためです。
+      </li>
+      <li>
+        <span class="steps__title">塊の中だけ、ヘルメットを見せる</span>
+        最後に、塊の中はヘルメット、外は顔写真になるように、2枚を1枚に合わせています。
+      </li>
+    </ul>
+    <p class="note">ほかにも、見る時間帯によってヘルメットの柄が変わったり、キーボードで「disco」と打つとミラーボールに変わったりする仕掛けがあります。</p>
+    </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="did">
+    <h2 id="did">この再現でやったこと</h2>
+    <p>3Dや水の流れの計算は使わず、JavaScriptとCanvas（ブラウザで絵を描く機能）だけで、近い見た目を作りました。下に写真から起こした線画を置き、なぞった塊の中にだけ写真が見えます。</p>
+    <details class="more">
+    <summary class="more__toggle"><span class="more__label">もっと見る</span></summary>
+    <div class="more__body">
+    <ul class="steps steps--plain">
+      <li>
+        <span class="steps__title">お面とヘルメット → 2枚の画像</span>
+        3Dの代わりに、同じ構図の線画と写真を重ねています。
+      </li>
+      <li>
+        <span class="steps__title">水の流れの計算 → にじむ丸を重ねる</span>
+        なぞった跡に、ふちのぼやけた丸を置いています。丸は少し流れながら広がり、重なった所ほど濃くなります。濃い所だけを見せるので、ぼやけた丸が、輪郭のはっきりした水の塊に見えます。
+      </li>
+      <li>
+        <span class="steps__title">見えそうで、全部は見えない</span>
+        跡は0.6秒ほどで消えます。
+      </li>
+      <li>
+        <span class="steps__title">触っていなくても、ときどき見える</span>
+        マウスを止めていると、10〜20秒おきに、なぞったような線が自動で走ります。
+      </li>
+    </ul>
+    </div>
+    </details>
+  </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const CONFIG = {
+    maskScale: 0.5, radius: 0.13, spawnStep: 14, decay: 0.024, spread: 0.16,
+    push: 2.2, friction: 0.86, threshold: 0.55, edge: 0.03,
+    stretch: 0.06, maxStretch: 1.8, maxSpeed: 3, clump: 2,
+  };
+  const AUTO = { idle: 2000, minWait: 10000, maxWait: 20000, duration: 500 };
+
+  const root = document.getElementById('reveal');
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const mask = document.createElement('canvas');
+  const maskCtx = mask.getContext('2d', { willReadFrequently: true });
+  const topImage = new Image();
+  topImage.src = root.dataset.top;
+
+  let particles = [];
+  let last = null;
+  let width = 0, height = 0;
+  let running = false;
+
+  function resize() {
+    const rect = root.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width; height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mask.width = Math.max(1, Math.round(width * CONFIG.maskScale));
+    mask.height = Math.max(1, Math.round(height * CONFIG.maskScale));
+  }
+
+  function spawn(x, y) {
+    if (!last) last = { x, y };
+    const dx = x - last.x, dy = y - last.y;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.floor(dist / CONFIG.spawnStep));
+    const speed = Math.min(dist, 40);
+    const ux = dist ? dx / dist : 0, uy = dist ? dy / dist : 0;
+    const angle = Math.atan2(dy, dx);
+    const stretch = Math.min(CONFIG.maxStretch, 1 + speed * CONFIG.stretch);
+    const baseR = width * CONFIG.radius;
+
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const cx = last.x + dx * t, cy = last.y + dy * t;
+      for (let k = 0; k <= CONFIG.clump; k++) {
+        const main = k === 0;
+        const rMax = baseR * (main ? 0.8 + Math.random() * 0.4 : 0.55 + Math.random() * 0.25);
+        const off = main ? 0 : baseR * (0.3 + Math.random() * 0.35);
+        const a = Math.random() * Math.PI * 2;
+        const v = Math.min(CONFIG.maxSpeed, speed * 0.08);
+        particles.push({
+          x: cx + Math.cos(a) * off, y: cy + Math.sin(a) * off,
+          vx: ux * v + (main ? 0 : Math.cos(a) * CONFIG.push),
+          vy: uy * v + (main ? 0 : Math.sin(a) * CONFIG.push),
+          r: rMax * 0.3, rMax, angle, stretch, life: main ? 1 : 0.85,
+        });
+      }
+    }
+    last = { x, y };
+    start();
+  }
+
+  function update() {
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= CONFIG.friction; p.vy *= CONFIG.friction;
+      p.r += (p.rMax - p.r) * CONFIG.spread;
+      p.life -= CONFIG.decay;
+    }
+    particles = particles.filter((p) => p.life > 0);
+  }
+
+  function drawField() {
+    const s = CONFIG.maskScale;
+    maskCtx.globalCompositeOperation = 'source-over';
+    maskCtx.clearRect(0, 0, mask.width, mask.height);
+    maskCtx.globalCompositeOperation = 'lighter';
+    for (const p of particles) {
+      const r = p.r * s;
+      maskCtx.save();
+      maskCtx.translate(p.x * s, p.y * s);
+      maskCtx.rotate(p.angle);
+      maskCtx.scale(p.stretch, 1 / Math.sqrt(p.stretch));
+      const g = maskCtx.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, `rgba(255,255,255,${p.life * 0.9})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      maskCtx.fillStyle = g;
+      maskCtx.fillRect(-r, -r, r * 2, r * 2);
+      maskCtx.restore();
+    }
+  }
+
+  function applyThreshold() {
+    const img = maskCtx.getImageData(0, 0, mask.width, mask.height);
+    const d = img.data;
+    const lo = CONFIG.threshold - CONFIG.edge, hi = CONFIG.threshold + CONFIG.edge;
+    for (let i = 0; i < d.length; i += 4) {
+      const t = Math.min(1, Math.max(0, (d[i + 3] / 255 - lo) / (hi - lo)));
+      d[i] = d[i + 1] = d[i + 2] = 255;
+      d[i + 3] = t * t * (3 - 2 * t) * 255;
+    }
+    maskCtx.putImageData(img, 0, 0);
+  }
+
+  function drawCover(img) {
+    const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+    const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+    ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+  }
+
+  function composite() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, width, height);
+    if (topImage.complete && topImage.naturalWidth) drawCover(topImage);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(mask, 0, 0, width, height);
+  }
+
+  function frame() {
+    update(); drawField(); applyThreshold(); composite();
+    if (particles.length > 0) requestAnimationFrame(frame);
+    else { running = false; ctx.clearRect(0, 0, width, height); }
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    requestAnimationFrame(frame);
+  }
+
+  function pos(e) {
+    const rect = root.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  // 触っていない間、ときどき自動で線を走らせる
+  let lastUserMove = 0;
+  let autoFrame = null;
+
+  function userTouched() {
+    lastUserMove = performance.now();
+    if (autoFrame) { cancelAnimationFrame(autoFrame); autoFrame = null; last = null; }
+  }
+
+  root.addEventListener('pointermove', (e) => { userTouched(); const p = pos(e); spawn(p.x, p.y); });
+  root.addEventListener('pointerdown', (e) => { userTouched(); last = null; const p = pos(e); spawn(p.x, p.y); });
+  root.addEventListener('pointerleave', () => { last = null; });
+  window.addEventListener('resize', resize);
+  resize();
+
+  function autoStroke() {
+    const angle = Math.random() * Math.PI * 2;
+    const reach = Math.hypot(width, height) * 0.6;
+    const cx = width / 2, cy = height / 2;
+    const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach;
+    const bend = (Math.random() - 0.5) * width * 0.8;
+    const p0 = { x: cx - dx, y: cy - dy };
+    const p2 = { x: cx + dx, y: cy + dy };
+    const p1 = { x: cx - Math.sin(angle) * bend, y: cy + Math.cos(angle) * bend };
+    const t0 = performance.now();
+    last = null;
+
+    function step(now) {
+      const raw = Math.min(1, (now - t0) / AUTO.duration);
+      const t = raw < 0.5 ? 2 * raw * raw : 1 - (-2 * raw + 2) ** 2 / 2;
+      const x = (1 - t) ** 2 * p0.x + 2 * (1 - t) * t * p1.x + t ** 2 * p2.x;
+      const y = (1 - t) ** 2 * p0.y + 2 * (1 - t) * t * p1.y + t ** 2 * p2.y;
+      spawn(x, y);
+      if (raw < 1) autoFrame = requestAnimationFrame(step);
+      else { autoFrame = null; last = null; }
+    }
+    autoFrame = requestAnimationFrame(step);
+  }
+
+  function scheduleAuto() {
+    const wait = AUTO.minWait + Math.random() * (AUTO.maxWait - AUTO.minWait);
+    setTimeout(() => {
+      const idle = performance.now() - lastUserMove > AUTO.idle;
+      if (idle && !autoFrame && !document.hidden) autoStroke();
+      scheduleAuto();
+    }, wait);
+  }
+
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) scheduleAuto();
+})();
+</script>
+</body>
+</html>
