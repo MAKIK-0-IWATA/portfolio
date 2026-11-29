@@ -152,6 +152,24 @@
   }
   .ref:hover { border-color: var(--moss); }
   .ref:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+
+  /* ページの一番下の「閉じる」ボタン */
+  .close-page {
+    justify-self: center;
+    min-width: 200px;
+    padding: 12px 32px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: .1em;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .close-page:hover { background: var(--ink); color: var(--paper); }
+  .close-page:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
   .ref__name { font-weight: 500; }
   .ref__url { font-size: 13px; color: var(--moss); overflow-wrap: anywhere; }
 
@@ -316,6 +334,9 @@
     </div>
     </details>
   </section>
+
+  <!-- ポートフォリオから新しいタブで開いた時に、このタブを閉じて元のページへ戻る -->
+  <button class="close-page" type="button" id="close-page">閉じる</button>
   </div>
 </main>
 
@@ -506,6 +527,12 @@
   }
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) scheduleAuto();
+
+  // 閉じる：新しいタブで開かれていればタブを閉じる。閉じられない時（URLから直接来た時など）はポートフォリオのLABへ戻る
+  document.getElementById('close-page').addEventListener('click', () => {
+    window.close();
+    setTimeout(() => { if (!window.closed) location.href = '../../#lab'; }, 300);
+  });
 })();
 </script>
 </body>
