@@ -7,28 +7,19 @@
 <title>AIで再現チャレンジ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
 <style>
   /* PC：左に線画を画面の高さいっぱい、右に解説。スマホ：線画 → 解説の縦1列 */
+  /* 色と文字はポートフォリオ（growl-lalala-design.com）とそろえる */
   :root {
-    --paper: #f7f7f3;      /* 線画の紙に合わせた、少し緑寄りの白 */
-    --ink: #1c211c;        /* 線画の墨 */
-    --muted: #5d665c;
-    --rule: #d9ddd3;
-    --moss: #4c6a3c;       /* 写真の苔の色 */
-    --frame-shadow: rgba(28, 33, 28, .14);
-    --font-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
-    --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --paper: #141813; --ink: #e6e9e1; --muted: #a2ab9f; --rule: #2c332b;
-      --moss: #9dbb85; --frame-shadow: rgba(0, 0, 0, .5); color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --paper: #141813; --ink: #e6e9e1; --muted: #a2ab9f; --rule: #2c332b;
-    --moss: #9dbb85; --frame-shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+    --paper: #f7f8f5;      /* ポートフォリオの背景 */
+    --ink: #202c28;        /* 本文 */
+    --muted: #65756c;      /* 補足の文字 */
+    --rule: #d5ded7;       /* 線 */
+    --moss: #174a43;       /* ポートフォリオのボタンの深緑 */
+    --frame-shadow: rgba(23, 74, 67, .18);
+    --font-display: "LINE Seed JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+    --font-body: "LINE Seed JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -92,14 +83,16 @@
     color: var(--moss);
   }
 
+  /* 題名は深緑の1色（色は流さない） */
   h1 {
     margin: 0;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: clamp(32px, 8vw, 44px);
+    font-size: clamp(32px, 3.2vw, 48px);
     line-height: 1.3;
-    letter-spacing: .06em;
+    letter-spacing: .04em;
     text-wrap: balance;
+    color: var(--moss);
   }
 
   .lead { margin: 0; color: var(--muted); }
@@ -133,9 +126,10 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 18px;
+    font-weight: 700;
+    font-size: 16px;
     letter-spacing: .08em;
+    color: var(--moss);
   }
 
   section p { margin: 0; }
@@ -157,18 +151,20 @@
   .close-page {
     justify-self: center;
     min-width: 200px;
+    min-height: 52px;
     padding: 12px 32px;
-    border: 1px solid var(--ink);
-    border-radius: 999px;
+    border: 1px solid var(--moss);
+    border-radius: 0;
     background: transparent;
-    color: var(--ink);
+    color: var(--moss);
     font: inherit;
-    font-size: 14px;
-    letter-spacing: .1em;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
     cursor: pointer;
     transition: background .2s, color .2s;
   }
-  .close-page:hover { background: var(--ink); color: var(--paper); }
+  .close-page:hover { background: var(--moss); color: #fff; }
   .close-page:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
   .ref__name { font-weight: 500; }
   .ref__url { font-size: 13px; color: var(--moss); overflow-wrap: anywhere; }
